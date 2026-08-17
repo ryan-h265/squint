@@ -46,8 +46,13 @@ export async function renderLibrary(
       const { added, evicted } = await addImage(db, file, thumbnail);
       if (evicted) showToast(`Library is capped at ${MAX_IMAGES}; removed the oldest image.`);
       openImage(added.id);
-    } catch {
-      showToast('Storage is full — delete some images and try again.');
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'QuotaExceededError') {
+        showToast('Storage is full — delete some images and try again.');
+      } else {
+        console.error('addImage failed', err);
+        showToast("Couldn't save this image.");
+      }
     }
   }
 

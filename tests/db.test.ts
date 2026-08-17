@@ -54,3 +54,15 @@ test('adding beyond the cap evicts the least-recently-opened', async () => {
   expect((await listImages(db)).length).toBe(MAX_IMAGES);
   expect(await getImage(db, first.id)).toBeNull();
 });
+
+test('addImage works without crypto.randomUUID (insecure contexts)', async () => {
+  Object.defineProperty(crypto, 'randomUUID', { value: undefined, configurable: true });
+  try {
+    const { added } = await addImage(db, blob('x'), blob('t'), 1000);
+    expect(typeof added.id).toBe('string');
+    expect(added.id.length).toBeGreaterThan(0);
+    expect(await getImage(db, added.id)).not.toBeNull();
+  } finally {
+    delete (crypto as { randomUUID?: unknown }).randomUUID; // own prop removed; prototype method restored
+  }
+});

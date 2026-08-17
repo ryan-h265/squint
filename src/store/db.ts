@@ -30,6 +30,13 @@ export function openDb(): Promise<IDBDatabase> {
 const store = (db: IDBDatabase, mode: IDBTransactionMode = 'readonly') =>
   db.transaction(STORE, mode).objectStore(STORE);
 
+// crypto.randomUUID exists only in secure contexts (HTTPS/localhost); the
+// fallback keeps adds working over plain-HTTP LAN during development.
+function newId(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export async function listImages(db: IDBDatabase): Promise<StoredImage[]> {
   const all = await req(store(db).getAll() as IDBRequest<StoredImage[]>);
   return all.sort((a, b) => b.lastOpenedAt - a.lastOpenedAt);
@@ -56,7 +63,7 @@ export async function addImage(
   now = Date.now(),
 ): Promise<{ added: StoredImage; evicted: StoredImage | null }> {
   const added: StoredImage = {
-    id: crypto.randomUUID(),
+    id: newId(),
     original,
     thumbnail,
     addedAt: now,
