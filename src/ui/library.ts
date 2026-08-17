@@ -3,6 +3,7 @@ import {
 } from '../store/db';
 import { makeThumbnail, decodeScaled, MAX_PROCESS_SIDE } from '../processing/downscale';
 import { showToast } from './toast';
+import { showHelpModal } from './help';
 
 export async function renderLibrary(
   root: HTMLElement,
@@ -13,6 +14,7 @@ export async function renderLibrary(
     <div class="library">
       <header class="lib-header">
         <h1>Squint</h1>
+        <button class="help-btn" aria-label="Help">?</button>
         <button class="add-btn">Add image</button>
         <input type="file" accept="image/*" class="hidden">
       </header>
@@ -25,6 +27,7 @@ export async function renderLibrary(
   const empty = root.querySelector<HTMLElement>('.lib-empty')!;
 
   root.querySelector('.add-btn')!.addEventListener('click', () => input.click());
+  root.querySelector('.help-btn')!.addEventListener('click', () => showHelpModal());
 
   input.addEventListener('change', () => {
     const file = input.files?.[0];

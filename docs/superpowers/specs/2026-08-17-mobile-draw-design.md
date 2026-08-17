@@ -92,6 +92,9 @@ without re-picking the photo.
 - **Wake lock** held while the Session view is open; re-acquired on
   `visibilitychange`.
 - Back control returns to the Library.
+- **Help modal:** a `?` button in the Library header and the Session top bar
+  opens a help modal with a method guide, a controls reference, tips, and a
+  public-domain example portrait shown at three blur levels.
 
 ### Resume behaviour
 

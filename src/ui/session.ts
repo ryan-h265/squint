@@ -8,6 +8,7 @@ import { saveSession } from '../store/session';
 import { createViewport } from './viewport';
 import { holdWakeLock, releaseWakeLock } from '../wakelock';
 import { showToast } from './toast';
+import { showHelpModal } from './help';
 
 const SLIDER_DEBOUNCE_MS = 150;
 
@@ -37,7 +38,10 @@ export async function renderSession(
   root.innerHTML = `
     <div class="session">
       <div class="chrome">
-        <div class="chrome-top"><button class="back-btn">← Library</button></div>
+        <div class="chrome-top">
+          <button class="back-btn">← Library</button>
+          <button class="help-btn" aria-label="Help">?</button>
+        </div>
         <div class="chrome-bottom">
           <div class="treatments">
             <button class="treat-btn" data-treat="grayscale">B/W</button>
@@ -263,6 +267,8 @@ export async function renderSession(
     clearTimeout(sliderTimer);
     sliderTimer = setTimeout(applyChange, SLIDER_DEBOUNCE_MS);
   });
+
+  root.querySelector('.help-btn')!.addEventListener('click', () => showHelpModal());
 
   root.querySelector('.back-btn')!.addEventListener('click', () => {
     renderSeq++;
