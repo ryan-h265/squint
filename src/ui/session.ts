@@ -130,7 +130,7 @@ export async function renderSession(
     } catch {
       return; // bmp was closed by a concurrent cache clear/teardown
     }
-    if (seq !== renderSeq) { copy.close(); return; }
+    if (seq !== renderSeq) { copy.close(); if (owned) bmp.close(); return; }
     if (owned) bmp.close();
     viewport.setBitmap(copy);
   }
