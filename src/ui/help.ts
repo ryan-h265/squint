@@ -30,6 +30,7 @@ export function showHelpModal(): void {
           <li><b>B/W</b> — grayscale, for judging values</li>
           <li><b>Notan</b> — flatten to 2–4 values, for value grouping</li>
           <li><b>Grid</b> — 3×3 / 4×4 / 6×6 overlay, for placement</li>
+          <li><b>180°</b> — flip the image upside down</li>
           <li><b>Adjust</b> — brightness, contrast, and levels (black/white point, gamma)</li>
           <li><b>Clip</b> — tints the brightest values red and darkest blue, to find highlights and core shadows</li>
           <li><b>Pinch / drag</b> — zoom and pan; <b>double-tap</b> resets</li>
@@ -40,6 +41,7 @@ export function showHelpModal(): void {
           <li>Work big to small — a likeness lives in the big shapes, not the eyelashes.</li>
           <li>Check your value grouping against Notan 2.</li>
           <li>Place features with the grid before drawing them.</li>
+          <li>Stuck seeing "a face" instead of shapes? Flip it 180° and draw it upside down.</li>
           <li>Your screen stays awake during a session, and images never leave your device.</li>
         </ul>
         <p class="help-credit">Example: Johannes Vermeer, <i>Girl with a Pearl Earring</i> (c. 1665, public domain).</p>

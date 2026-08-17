@@ -10,6 +10,7 @@ test('a fresh session starts at the blurriest stage with everything off', () => 
     grayscale: false,
     notanLevels: 0,
     gridLines: 0,
+    rotated: false,
     transform: { scale: 1, x: 0, y: 0 },
     adjust: DEFAULT_ADJUST,
     clipPreview: false,

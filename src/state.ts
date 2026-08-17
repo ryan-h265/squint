@@ -16,6 +16,7 @@ export interface SessionSettings {
   grayscale: boolean;
   notanLevels: NotanLevels;
   gridLines: GridLines;
+  rotated: boolean;
   transform: Transform;
   adjust: Adjust;
   clipPreview: boolean;
@@ -28,6 +29,7 @@ export function initialSettings(imageId: string): SessionSettings {
     grayscale: false,
     notanLevels: 0,
     gridLines: 0,
+    rotated: false,
     transform: { scale: 1, x: 0, y: 0 },
     adjust: { ...DEFAULT_ADJUST },
     clipPreview: false,

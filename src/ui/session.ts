@@ -52,6 +52,7 @@ export async function renderSession(
             <button class="treat-btn" data-treat="grayscale">B/W</button>
             <button class="treat-btn" data-treat="notan">Notan</button>
             <button class="treat-btn" data-treat="grid">Grid</button>
+            <button class="treat-btn" data-treat="rotate">180°</button>
             <button class="treat-btn" data-treat="adjust">Adjust</button>
             <button class="tune">Tune</button>
           </div>
@@ -115,6 +116,7 @@ export async function renderSession(
   sessionEl.prepend(viewport.el);
   viewport.setTransform(settings.transform);
   viewport.setGrid(settings.gridLines);
+  viewport.setRotated(settings.rotated);
 
   const processor = createProcessor();
   processor.setSource(source); // transfers ownership
@@ -226,6 +228,7 @@ export async function renderSession(
     root.querySelectorAll<HTMLButtonElement>('.grid-row .picker-btn').forEach((b) => {
       b.classList.toggle('active', Number(b.dataset.grid) === settings.gridLines);
     });
+    root.querySelector('[data-treat=rotate]')!.classList.toggle('on', settings.rotated);
     slider.value = String(settings.blurPct);
     sliderOut.textContent = `${settings.blurPct.toFixed(2)}%`;
     const adjustBtn = root.querySelector<HTMLButtonElement>('[data-treat=adjust]')!;
@@ -275,6 +278,13 @@ export async function renderSession(
 
   root.querySelector('[data-treat=grid]')!.addEventListener('click', () => {
     toggleRow(gridRow);
+  });
+
+  root.querySelector('[data-treat=rotate]')!.addEventListener('click', () => {
+    settings.rotated = !settings.rotated;
+    viewport.setRotated(settings.rotated);
+    syncControls();
+    persist();
   });
 
   root.querySelectorAll<HTMLButtonElement>('.grid-row .picker-btn').forEach((b) => {

@@ -27,6 +27,9 @@ export function loadSession(storage: StringStorage): SessionSettings | null {
     if (typeof s.grayscale !== 'boolean') return null;
     if (![0, 2, 3, 4].includes(s.notanLevels)) return null;
     if (![0, 3, 4, 6].includes(s.gridLines)) return null;
+    // rotated was added after launch: default it for older saved sessions.
+    if (s.rotated === undefined) s.rotated = false;
+    else if (typeof s.rotated !== 'boolean') return null;
     const t = s.transform;
     if (!t || typeof t.scale !== 'number' || typeof t.x !== 'number' || typeof t.y !== 'number') {
       return null;

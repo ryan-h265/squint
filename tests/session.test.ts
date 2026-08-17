@@ -40,10 +40,18 @@ test('rejects out-of-range or malformed fields', () => {
     { ...good, gridLines: true },
     { ...good, adjust: { ...good.adjust, gamma: 9 } },
     { ...good, clipPreview: 'yes' },
+    { ...good, rotated: 'up' },
   ]) {
     storage.setItem('squint.session', JSON.stringify(bad));
     expect(loadSession(storage)).toBeNull();
   }
+});
+
+test('defaults rotated to false for sessions saved before the field existed', () => {
+  const storage = memStorage();
+  const { rotated, ...legacy } = initialSettings('img-1');
+  storage.setItem('squint.session', JSON.stringify(legacy));
+  expect(loadSession(storage)).toEqual({ ...legacy, rotated: false });
 });
 
 test('clearSession removes the entry', () => {

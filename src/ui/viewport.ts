@@ -5,6 +5,7 @@ export interface Viewport {
   el: HTMLElement;
   setBitmap(b: ImageBitmap): void;
   setGrid(lines: GridLines): void;
+  setRotated(on: boolean): void;
   setTransform(t: Transform): void;
   getTransform(): Transform;
   destroy(): void;
@@ -19,6 +20,20 @@ const TAP_MAX_MS = 250;
 const TAP_MAX_PX = 8;
 const DOUBLE_TAP_MS = 300;
 
+// Main lines sit on integer positions; sub lines halve each cell so the
+// effective density doubles (4×4 grid → 8×8 with the sub-grid).
+export function gridPathData(lines: GridLines): { main: string; sub: string } {
+  const main: string[] = [];
+  for (let i = 1; i < lines; i++) {
+    main.push(`M${i} 0V${lines}`, `M0 ${i}H${lines}`);
+  }
+  const sub: string[] = [];
+  for (let i = 0; i < lines; i++) {
+    sub.push(`M${i + 0.5} 0V${lines}`, `M0 ${i + 0.5}H${lines}`);
+  }
+  return { main: main.join(' '), sub: sub.join(' ') };
+}
+
 export function createViewport(callbacks: Callbacks): Viewport {
   const el = document.createElement('div');
   el.className = 'viewport';
@@ -30,7 +45,6 @@ export function createViewport(callbacks: Callbacks): Viewport {
   grid.setAttribute('class', 'grid-overlay hidden');
   grid.setAttribute('viewBox', '0 0 3 3');
   grid.setAttribute('preserveAspectRatio', 'none');
-  grid.innerHTML = '<path d="M1 0V3 M2 0V3 M0 1H3 M0 2H3"/>';
   inner.append(grid);
   el.append(inner);
 
@@ -168,12 +182,11 @@ export function createViewport(callbacks: Callbacks): Viewport {
       }
       grid.classList.remove('hidden');
       grid.setAttribute('viewBox', `0 0 ${lines} ${lines}`);
-      const segments: string[] = [];
-      for (let i = 1; i < lines; i++) {
-        segments.push(`M${i} 0V${lines}`);
-        segments.push(`M0 ${i}H${lines}`);
-      }
-      grid.innerHTML = `<path d="${segments.join(' ')}"/>`;
+      const d = gridPathData(lines);
+      grid.innerHTML = `<path class="subgrid" d="${d.sub}"/><path d="${d.main}"/>`;
+    },
+    setRotated(on: boolean) {
+      canvas.classList.toggle('rotated', on);
     },
     setTransform(next) {
       t = next;
