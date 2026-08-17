@@ -10,7 +10,11 @@ export interface StringStorage {
 const KEY = 'mobile_draw.session';
 
 export function saveSession(storage: StringStorage, s: SessionSettings): void {
-  storage.setItem(KEY, JSON.stringify(s));
+  try {
+    storage.setItem(KEY, JSON.stringify(s));
+  } catch {
+    // best-effort persistence: a quota/security failure must not break the session
+  }
 }
 
 export function loadSession(storage: StringStorage): SessionSettings | null {

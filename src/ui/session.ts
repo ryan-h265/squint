@@ -124,7 +124,13 @@ export async function renderSession(
     }
     // The viewport closes whatever it is handed, so give it a copy and
     // keep (or close) the original according to ownership.
-    const copy = await createImageBitmap(bmp);
+    let copy: ImageBitmap;
+    try {
+      copy = await createImageBitmap(bmp);
+    } catch {
+      return; // bmp was closed by a concurrent cache clear/teardown
+    }
+    if (seq !== renderSeq) { copy.close(); return; }
     if (owned) bmp.close();
     viewport.setBitmap(copy);
   }
@@ -217,6 +223,8 @@ export async function renderSession(
   });
 
   root.querySelector('.back-btn')!.addEventListener('click', () => {
+    renderSeq++;
+    clearTimeout(sliderTimer);
     releaseWakeLock();
     clearCache();
     processor.dispose();

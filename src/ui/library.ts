@@ -57,6 +57,7 @@ export async function renderLibrary(
     const thumb = document.createElement('img');
     thumb.src = URL.createObjectURL(img.thumbnail);
     thumb.onload = () => URL.revokeObjectURL(thumb.src);
+    thumb.onerror = () => URL.revokeObjectURL(thumb.src);
     thumb.alt = 'reference image';
     thumb.addEventListener('click', () => openImage(img.id));
     const del = document.createElement('button');
