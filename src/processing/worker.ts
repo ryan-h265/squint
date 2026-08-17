@@ -14,7 +14,14 @@ ctx.onmessage = async (e: MessageEvent<InMsg>) => {
     source = msg.bitmap;
     return;
   }
-  if (!source) return;
-  const bitmap = await processBitmap(source, msg.settings);
-  ctx.postMessage({ id: msg.id, bitmap }, [bitmap]);
+  if (!source) {
+    ctx.postMessage({ id: msg.id, error: 'no source image set' });
+    return;
+  }
+  try {
+    const bitmap = await processBitmap(source, msg.settings);
+    ctx.postMessage({ id: msg.id, bitmap }, [bitmap]);
+  } catch (err) {
+    ctx.postMessage({ id: msg.id, error: String(err) });
+  }
 };

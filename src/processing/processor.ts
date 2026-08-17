@@ -9,10 +9,29 @@ export interface Processor {
 function createWorkerProcessor(): Processor {
   const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
   let nextId = 1;
-  const pending = new Map<number, (b: ImageBitmap) => void>();
-  worker.onmessage = (e: MessageEvent<{ id: number; bitmap: ImageBitmap }>) => {
-    pending.get(e.data.id)?.(e.data.bitmap);
-    pending.delete(e.data.id);
+  const pending = new Map<
+    number,
+    { resolve: (b: ImageBitmap) => void; reject: (err: Error) => void }
+  >();
+  worker.onmessage = (
+    e: MessageEvent<{ id: number; bitmap?: ImageBitmap; error?: string }>,
+  ) => {
+    const { id, bitmap, error } = e.data;
+    const handlers = pending.get(id);
+    if (!handlers) return;
+    if (error) {
+      handlers.reject(new Error(error));
+    } else if (bitmap) {
+      handlers.resolve(bitmap);
+    }
+    pending.delete(id);
+  };
+  worker.onerror = () => {
+    const err = new Error('processing worker failed');
+    for (const handlers of pending.values()) {
+      handlers.reject(err);
+    }
+    pending.clear();
   };
   return {
     setSource(bitmap) {
@@ -20,14 +39,18 @@ function createWorkerProcessor(): Processor {
     },
     process(settings) {
       const id = nextId++;
-      return new Promise((resolve) => {
-        pending.set(id, resolve);
+      return new Promise<ImageBitmap>((resolve, reject) => {
+        pending.set(id, { resolve, reject });
         worker.postMessage({ type: 'process', id, settings });
       });
     },
     dispose() {
-      worker.terminate();
+      const err = new Error('processor disposed');
+      for (const handlers of pending.values()) {
+        handlers.reject(err);
+      }
       pending.clear();
+      worker.terminate();
     },
   };
 }
