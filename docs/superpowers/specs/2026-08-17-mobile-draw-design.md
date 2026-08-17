@@ -71,10 +71,12 @@ without re-picking the photo.
 - Image fills the viewport.
 - **Unified blur model:** blur level is one continuous value from max to 0;
   the five stages are snap points on that scale.
-- Bottom bar: **five stage buttons**, blurriest → sharp. Default radii:
+- Bottom bar: **five stage buttons**, blurriest → sharp. Fixed radii in v1
+  (the slider is the escape hatch, not per-stage configuration):
   **4% / 2% / 1% / 0.5% / 0%** of the image's longest side.
 - **Fine-adjust slider** behind a "tune" control; dragging it moves the same
-  continuous blur value the stages snap to. Recompute is debounced.
+  continuous blur value the stages snap to. Range **0–5%** of longest side
+  (slightly past the blurriest preset). Recompute is debounced.
 - **Treatments row:**
   - Grayscale toggle.
   - Notan toggle cycling 2 → 3 → 4 values → off.
@@ -125,7 +127,7 @@ Pure core: `(sourceBitmap, {blurPct, grayscale, notanLevels}) → bitmap`.
 IndexedDB wrapper.
 
 - `images` object store: `{ id, originalBlob, thumbnailBlob, addedAt,
-  lastOpenedAt }`.
+  lastOpenedAt }`. Thumbnails are ~256px JPEG, generated on add.
 - **Cap: 20 images.** Adding a 21st evicts the least-recently-opened, with a
   toast informing the user.
 - Session state (`lastImageId`, blur value, treatments, zoom/pan) lives in
