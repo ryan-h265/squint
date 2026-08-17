@@ -56,6 +56,7 @@ export async function renderLibrary(
     item.className = 'lib-item';
     const thumb = document.createElement('img');
     thumb.src = URL.createObjectURL(img.thumbnail);
+    thumb.onload = () => URL.revokeObjectURL(thumb.src);
     thumb.alt = 'reference image';
     thumb.addEventListener('click', () => openImage(img.id));
     const del = document.createElement('button');
@@ -65,7 +66,6 @@ export async function renderLibrary(
       e.stopPropagation();
       if (!confirm('Delete this image?')) return;
       await deleteImage(db, img.id);
-      URL.revokeObjectURL(thumb.src);
       item.remove();
       empty.classList.toggle('hidden', grid.children.length > 0);
     });
