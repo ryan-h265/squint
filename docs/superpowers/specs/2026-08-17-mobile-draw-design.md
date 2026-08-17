@@ -35,7 +35,8 @@ without re-picking the photo.
 1. Load an image from the phone camera/library or a desktop file picker.
 2. View it at five preset blur stages with instant switching, plus a
    fine-adjust slider.
-3. Composable treatments: grayscale, notan (2–4 values), 3×3 grid overlay.
+3. Composable treatments: grayscale, notan (2–4 values), grid overlay
+   (3×3 / 4×4 / 6×6).
 4. Comfortable at the easel: pinch-zoom/pan, tap-to-hide chrome, screen wake
    lock.
 5. Remember recent images and the last session state on the same device.
@@ -76,11 +77,13 @@ without re-picking the photo.
   **4% / 2% / 1% / 0.5% / 0%** of the image's longest side.
 - **Fine-adjust slider** behind a "tune" control; dragging it moves the same
   continuous blur value the stages snap to. Range **0–5%** of longest side
-  (slightly past the blurriest preset). Recompute is debounced.
+  (slightly past the blurriest preset). Recompute is debounced. The slider is
+  sized as a proper mobile touch target (~44px tall control, ~28px thumb).
 - **Treatments row:**
   - Grayscale toggle.
-  - Notan toggle cycling 2 → 3 → 4 values → off.
-  - Grid toggle: 3×3 overlay, on/off.
+  - Notan control: picker row (Off/2/3/4), not a cycle.
+  - Grid control: picker (off / 3×3 / 4×4 / 6×6 overlay), not a plain on/off
+    toggle.
   - Fixed compose order: **blur → grayscale → notan**, so notan groups the
     blurred masses (the artistically useful combination). Notan output is
     inherently grayscale regardless of the grayscale toggle.

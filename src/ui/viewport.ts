@@ -4,7 +4,7 @@ import { IDENTITY, zoomAt, panBy } from './transform';
 export interface Viewport {
   el: HTMLElement;
   setBitmap(b: ImageBitmap): void;
-  setGrid(on: boolean): void;
+  setGrid(lines: number): void;
   setTransform(t: Transform): void;
   getTransform(): Transform;
   destroy(): void;
@@ -161,8 +161,19 @@ export function createViewport(callbacks: Callbacks): Viewport {
       canvas.getContext('2d')!.drawImage(b, 0, 0);
       layout();
     },
-    setGrid(on) {
-      grid.classList.toggle('hidden', !on);
+    setGrid(lines) {
+      if (lines <= 0) {
+        grid.classList.add('hidden');
+        return;
+      }
+      grid.classList.remove('hidden');
+      grid.setAttribute('viewBox', `0 0 ${lines} ${lines}`);
+      const segments: string[] = [];
+      for (let i = 1; i < lines; i++) {
+        segments.push(`M${i} 0V${lines}`);
+        segments.push(`M0 ${i}H${lines}`);
+      }
+      grid.innerHTML = `<path d="${segments.join(' ')}"/>`;
     },
     setTransform(next) {
       t = next;

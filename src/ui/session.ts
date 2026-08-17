@@ -3,7 +3,7 @@ import { decodeScaled, MAX_PROCESS_SIDE } from '../processing/downscale';
 import { createProcessor } from '../processing/processor';
 import type { ProcessSettings } from '../processing/pipeline';
 import { STAGE_PCTS, SLIDER_MAX_PCT, activeStageIndex } from '../processing/stages';
-import { cycleNotan, type SessionSettings } from '../state';
+import type { GridLines, NotanLevels, SessionSettings } from '../state';
 import { saveSession } from '../store/session';
 import { createViewport } from './viewport';
 import { holdWakeLock, releaseWakeLock } from '../wakelock';
@@ -49,6 +49,18 @@ export async function renderSession(
             <input type="range" min="0" max="${SLIDER_MAX_PCT}" step="0.05">
             <output></output>
           </div>
+          <div class="notan-row picker-row hidden">
+            <button class="picker-btn" data-notan="0">Off</button>
+            <button class="picker-btn" data-notan="2">2</button>
+            <button class="picker-btn" data-notan="3">3</button>
+            <button class="picker-btn" data-notan="4">4</button>
+          </div>
+          <div class="grid-row picker-row hidden">
+            <button class="picker-btn" data-grid="0">Off</button>
+            <button class="picker-btn" data-grid="3">3×3</button>
+            <button class="picker-btn" data-grid="4">4×4</button>
+            <button class="picker-btn" data-grid="6">6×6</button>
+          </div>
           <div class="stages">
             ${STAGE_PCTS.map((_, i) => `<button class="stage-btn" data-stage="${i}">${i + 1}</button>`).join('')}
           </div>
@@ -59,8 +71,17 @@ export async function renderSession(
   const sessionEl = root.querySelector<HTMLElement>('.session')!;
   const chrome = root.querySelector<HTMLElement>('.chrome')!;
   const tuneRow = root.querySelector<HTMLElement>('.tune-row')!;
+  const notanRow = root.querySelector<HTMLElement>('.notan-row')!;
+  const gridRow = root.querySelector<HTMLElement>('.grid-row')!;
+  const pickerRows = [tuneRow, notanRow, gridRow];
   const slider = root.querySelector<HTMLInputElement>('input[type=range]')!;
   const sliderOut = root.querySelector<HTMLOutputElement>('output')!;
+
+  function toggleRow(row: HTMLElement): void {
+    const wasHidden = row.classList.contains('hidden');
+    for (const r of pickerRows) r.classList.add('hidden');
+    if (wasHidden) row.classList.remove('hidden');
+  }
 
   const viewport = createViewport({
     onTap: () => chrome.classList.toggle('hidden'),
@@ -71,7 +92,7 @@ export async function renderSession(
   });
   sessionEl.prepend(viewport.el);
   viewport.setTransform(settings.transform);
-  viewport.setGrid(settings.gridOn);
+  viewport.setGrid(settings.gridLines);
 
   const processor = createProcessor();
   processor.setSource(source); // transfers ownership
@@ -171,8 +192,16 @@ export async function renderSession(
     const notanBtn = root.querySelector<HTMLButtonElement>('[data-treat=notan]')!;
     notanBtn.classList.toggle('on', settings.notanLevels !== 0);
     notanBtn.textContent = settings.notanLevels === 0 ? 'Notan' : `Notan ${settings.notanLevels}`;
+    root.querySelectorAll<HTMLButtonElement>('.notan-row .picker-btn').forEach((b) => {
+      b.classList.toggle('active', Number(b.dataset.notan) === settings.notanLevels);
+    });
     root.querySelector('[data-treat=grayscale]')!.classList.toggle('on', settings.grayscale);
-    root.querySelector('[data-treat=grid]')!.classList.toggle('on', settings.gridOn);
+    const gridBtn = root.querySelector<HTMLButtonElement>('[data-treat=grid]')!;
+    gridBtn.classList.toggle('on', settings.gridLines !== 0);
+    gridBtn.textContent = settings.gridLines === 0 ? 'Grid' : `Grid ${settings.gridLines}×${settings.gridLines}`;
+    root.querySelectorAll<HTMLButtonElement>('.grid-row .picker-btn').forEach((b) => {
+      b.classList.toggle('active', Number(b.dataset.grid) === settings.gridLines);
+    });
     slider.value = String(settings.blurPct);
     sliderOut.textContent = `${settings.blurPct.toFixed(2)}%`;
   }
@@ -198,20 +227,33 @@ export async function renderSession(
   });
 
   root.querySelector('[data-treat=notan]')!.addEventListener('click', () => {
-    settings.notanLevels = cycleNotan(settings.notanLevels);
-    clearCache();
-    applyChange();
-    precomputeStages();
+    toggleRow(notanRow);
+  });
+
+  root.querySelectorAll<HTMLButtonElement>('.notan-row .picker-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      settings.notanLevels = Number(b.dataset.notan) as NotanLevels;
+      clearCache();
+      applyChange();
+      precomputeStages();
+    });
   });
 
   root.querySelector('[data-treat=grid]')!.addEventListener('click', () => {
-    settings.gridOn = !settings.gridOn;
-    viewport.setGrid(settings.gridOn);
-    applyChange();
+    toggleRow(gridRow);
+  });
+
+  root.querySelectorAll<HTMLButtonElement>('.grid-row .picker-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      settings.gridLines = Number(b.dataset.grid) as GridLines;
+      viewport.setGrid(settings.gridLines);
+      syncControls();
+      persist();
+    });
   });
 
   root.querySelector('.tune')!.addEventListener('click', () => {
-    tuneRow.classList.toggle('hidden');
+    toggleRow(tuneRow);
   });
 
   let sliderTimer: ReturnType<typeof setTimeout> | undefined;

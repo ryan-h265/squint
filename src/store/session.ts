@@ -24,8 +24,9 @@ export function loadSession(storage: StringStorage): SessionSettings | null {
     const s = JSON.parse(raw);
     if (typeof s.imageId !== 'string') return null;
     if (typeof s.blurPct !== 'number' || s.blurPct < 0 || s.blurPct > SLIDER_MAX_PCT) return null;
-    if (typeof s.grayscale !== 'boolean' || typeof s.gridOn !== 'boolean') return null;
+    if (typeof s.grayscale !== 'boolean') return null;
     if (![0, 2, 3, 4].includes(s.notanLevels)) return null;
+    if (![0, 3, 4, 6].includes(s.gridLines)) return null;
     const t = s.transform;
     if (!t || typeof t.scale !== 'number' || typeof t.x !== 'number' || typeof t.y !== 'number') {
       return null;

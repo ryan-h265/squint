@@ -36,6 +36,8 @@ test('rejects out-of-range or malformed fields', () => {
     { ...good, notanLevels: 1 },
     { ...good, imageId: 7 },
     { ...good, transform: null },
+    { ...good, gridLines: 5 },
+    { ...good, gridLines: true },
   ]) {
     storage.setItem('mobile_draw.session', JSON.stringify(bad));
     expect(loadSession(storage)).toBeNull();
