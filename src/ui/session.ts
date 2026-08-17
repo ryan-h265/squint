@@ -95,13 +95,32 @@ export async function renderSession(
     let bmp = stage !== null ? stageCache.get(stage) : undefined;
     let owned = false; // true when bmp is NOT owned by the cache
     if (!bmp) {
-      bmp = await processor.process(currentProcess());
-      if (seq !== renderSeq) {
-        bmp.close();
+      let result: ImageBitmap;
+      try {
+        result = await processor.process(currentProcess());
+      } catch (err) {
+        if (seq === renderSeq && !(err instanceof Error && err.message === 'processor disposed')) {
+          showToast('Image processing failed.');
+        }
         return;
       }
-      if (stage !== null) stageCache.set(stage, bmp);
-      else owned = true; // off-preset slider value: not cached
+      if (seq !== renderSeq) {
+        result.close();
+        return;
+      }
+      if (stage !== null) {
+        const existing = stageCache.get(stage);
+        if (existing) {
+          result.close();
+          bmp = existing;
+        } else {
+          stageCache.set(stage, result);
+          bmp = result;
+        }
+      } else {
+        owned = true; // off-preset slider value: not cached
+        bmp = result;
+      }
     }
     // The viewport closes whatever it is handed, so give it a copy and
     // keep (or close) the original according to ownership.
