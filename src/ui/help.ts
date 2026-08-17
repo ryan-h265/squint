@@ -30,6 +30,8 @@ export function showHelpModal(): void {
           <li><b>B/W</b> — grayscale, for judging values</li>
           <li><b>Notan</b> — flatten to 2–4 values, for value grouping</li>
           <li><b>Grid</b> — 3×3 / 4×4 / 6×6 overlay, for placement</li>
+          <li><b>Adjust</b> — brightness, contrast, and levels (black/white point, gamma)</li>
+          <li><b>Clip</b> — tints the brightest values red and darkest blue, to find highlights and core shadows</li>
           <li><b>Pinch / drag</b> — zoom and pan; <b>double-tap</b> resets</li>
           <li><b>Tap the image</b> — hide or show the controls</li>
         </ul>

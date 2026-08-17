@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { initialSettings } from '../src/state';
+import { DEFAULT_ADJUST } from '../src/processing/levels';
 
 test('a fresh session starts at the blurriest stage with everything off', () => {
   const s = initialSettings('img-1');
@@ -10,5 +11,7 @@ test('a fresh session starts at the blurriest stage with everything off', () => 
     notanLevels: 0,
     gridLines: 0,
     transform: { scale: 1, x: 0, y: 0 },
+    adjust: DEFAULT_ADJUST,
+    clipPreview: false,
   });
 });

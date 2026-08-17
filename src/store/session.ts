@@ -31,6 +31,18 @@ export function loadSession(storage: StringStorage): SessionSettings | null {
     if (!t || typeof t.scale !== 'number' || typeof t.x !== 'number' || typeof t.y !== 'number') {
       return null;
     }
+    const a = s.adjust;
+    if (
+      !a ||
+      typeof a.brightness !== 'number' || a.brightness < 0.5 || a.brightness > 1.5 ||
+      typeof a.contrast !== 'number' || a.contrast < 0.5 || a.contrast > 1.5 ||
+      typeof a.blackPoint !== 'number' || a.blackPoint < 0 || a.blackPoint > 100 ||
+      typeof a.whitePoint !== 'number' || a.whitePoint < 155 || a.whitePoint > 255 ||
+      typeof a.gamma !== 'number' || a.gamma < 0.4 || a.gamma > 2.5
+    ) {
+      return null;
+    }
+    if (typeof s.clipPreview !== 'boolean') return null;
     return s as SessionSettings;
   } catch {
     return null;

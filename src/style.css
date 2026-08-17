@@ -157,6 +157,48 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 }
 .picker-btn.active { background: #2b6cb0; }
 
+.adjust-row { display: flex; flex-direction: column; gap: 6px; }
+.adjust-line { display: flex; align-items: center; gap: 10px; }
+.adjust-line span { min-width: 64px; font-size: 0.85rem; }
+.adj-slider {
+  flex: 1;
+  height: 36px;
+  accent-color: #2b6cb0;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.adj-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.25);
+}
+.adj-slider::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.25);
+}
+.adj-slider::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #2b6cb0;
+  border: none;
+  margin-top: -11px;
+}
+.adj-slider::-moz-range-thumb {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #2b6cb0;
+  border: none;
+}
+.adjust-line output { font-variant-numeric: tabular-nums; font-size: 0.85rem; min-width: 5ch; text-align: right; }
+.adjust-chips { margin-top: 4px; }
+
 .stages { display: flex; gap: 8px; }
 .stage-btn {
   flex: 1;

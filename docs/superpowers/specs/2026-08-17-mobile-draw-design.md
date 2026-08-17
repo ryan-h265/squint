@@ -84,9 +84,14 @@ without re-picking the photo.
   - Notan control: picker row (Off/2/3/4), not a cycle.
   - Grid control: picker (off / 3×3 / 4×4 / 6×6 overlay), not a plain on/off
     toggle.
-  - Fixed compose order: **blur → grayscale → notan**, so notan groups the
-    blurred masses (the artistically useful combination). Notan output is
-    inherently grayscale regardless of the grayscale toggle.
+  - Adjust control: picker row of five level sliders (brightness, contrast,
+    black point, white point, gamma) plus a Clip toggle chip (tints the
+    brightest values red and darkest blue to find highlight/shadow clipping)
+    and a Reset chip.
+  - Fixed compose order: **adjust → blur → grayscale → notan → clip preview**,
+    so notan groups the blurred (and level-adjusted) masses, and the clip
+    preview tints the final composited values. Notan output is inherently
+    grayscale regardless of the grayscale toggle.
 - **Gestures:** pinch-zoom and pan; double-tap resets the view; single tap on
   the image hides/shows all controls.
 - **Wake lock** held while the Session view is open; re-acquired on
@@ -109,13 +114,19 @@ update a single state object → `render()`. No reactive machinery.
 
 ### `processing/`
 
-Pure core: `(sourceBitmap, {blurPct, grayscale, notanLevels}) → bitmap`.
+Pure core: `(sourceBitmap, {blurPct, grayscale, notanLevels, adjust, clipPreview}) → bitmap`.
 
+- **Adjust (pre-step):** a single combined LUT (levels remap → gamma →
+  contrast → brightness) applied before blur; skipped entirely at identity
+  settings.
 - **Blur:** canvas 2D `ctx.filter = 'blur(Npx)'` (GPU-accelerated).
   `Npx = blurPct × longestSide / 100`.
 - **Grayscale:** pixel pass (Rec. 709 luminance).
 - **Notan:** luminance quantization into 2–4 equal-width buckets, each bucket
   rendered at its midpoint value.
+- **Clip preview (post-step):** after blur/grayscale/notan, a luma histogram
+  finds the darkest/brightest ~10% of pixels and tints them blue/red to
+  reveal shadow and highlight clipping.
 - Runs in a **Web Worker with OffscreenCanvas**; falls back to the main
   thread if unsupported (brief jank, identical output).
 - **Feature-detect** canvas-filter support at startup; if absent, use a small

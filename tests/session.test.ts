@@ -38,6 +38,8 @@ test('rejects out-of-range or malformed fields', () => {
     { ...good, transform: null },
     { ...good, gridLines: 5 },
     { ...good, gridLines: true },
+    { ...good, adjust: { ...good.adjust, gamma: 9 } },
+    { ...good, clipPreview: 'yes' },
   ]) {
     storage.setItem('squint.session', JSON.stringify(bad));
     expect(loadSession(storage)).toBeNull();
