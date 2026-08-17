@@ -11,7 +11,7 @@ beforeEach(async () => {
   // deleteDatabase blocks while a connection is open, so afterEach below
   // closes it; await the deletion before reopening.
   await new Promise((resolve) => {
-    const del = indexedDB.deleteDatabase('mobile_draw');
+    const del = indexedDB.deleteDatabase('squint');
     del.onsuccess = del.onerror = del.onblocked = () => resolve(null);
   });
   db = await openDb();

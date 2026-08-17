@@ -1,8 +1,8 @@
-# mobile_draw — progressive-blur drawing reference tool
+# Squint — progressive-blur drawing reference tool
 
 **Date:** 2026-08-17
 **Status:** Approved design, pre-implementation
-**Working name:** mobile_draw (rename freely later)
+**Name:** Squint (repo: ryan-h265/squint)
 
 ## Overview
 

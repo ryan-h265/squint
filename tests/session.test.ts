@@ -24,7 +24,7 @@ test('returns null when nothing saved', () => {
 
 test('returns null on corrupt JSON', () => {
   const storage = memStorage();
-  storage.setItem('mobile_draw.session', '{not json');
+  storage.setItem('squint.session', '{not json');
   expect(loadSession(storage)).toBeNull();
 });
 
@@ -39,7 +39,7 @@ test('rejects out-of-range or malformed fields', () => {
     { ...good, gridLines: 5 },
     { ...good, gridLines: true },
   ]) {
-    storage.setItem('mobile_draw.session', JSON.stringify(bad));
+    storage.setItem('squint.session', JSON.stringify(bad));
     expect(loadSession(storage)).toBeNull();
   }
 });

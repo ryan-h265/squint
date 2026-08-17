@@ -12,7 +12,7 @@ export async function renderLibrary(
   root.innerHTML = `
     <div class="library">
       <header class="lib-header">
-        <h1>mobile_draw</h1>
+        <h1>Squint</h1>
         <button class="add-btn">Add image</button>
         <input type="file" accept="image/*" class="hidden">
       </header>

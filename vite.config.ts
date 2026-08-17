@@ -2,6 +2,6 @@
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  base: '/mobile_draw/',
+  base: '/squint/',
   test: { environment: 'node' },
 });

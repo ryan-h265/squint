@@ -7,7 +7,7 @@ export interface StringStorage {
   removeItem(k: string): void;
 }
 
-const KEY = 'mobile_draw.session';
+const KEY = 'squint.session';
 
 export function saveSession(storage: StringStorage, s: SessionSettings): void {
   try {

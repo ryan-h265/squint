@@ -8,7 +8,7 @@ export interface StoredImage {
 
 export const MAX_IMAGES = 20;
 
-const DB_NAME = 'mobile_draw';
+const DB_NAME = 'squint';
 const STORE = 'images';
 
 function req<T>(r: IDBRequest<T>): Promise<T> {
