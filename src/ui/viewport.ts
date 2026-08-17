@@ -1,10 +1,10 @@
-import type { Transform } from '../state';
+import type { Transform, GridLines } from '../state';
 import { IDENTITY, zoomAt, panBy } from './transform';
 
 export interface Viewport {
   el: HTMLElement;
   setBitmap(b: ImageBitmap): void;
-  setGrid(lines: number): void;
+  setGrid(lines: GridLines): void;
   setTransform(t: Transform): void;
   getTransform(): Transform;
   destroy(): void;
@@ -161,8 +161,8 @@ export function createViewport(callbacks: Callbacks): Viewport {
       canvas.getContext('2d')!.drawImage(b, 0, 0);
       layout();
     },
-    setGrid(lines) {
-      if (lines <= 0) {
+    setGrid(lines: GridLines) {
+      if (lines === 0) {
         grid.classList.add('hidden');
         return;
       }
