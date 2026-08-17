@@ -1,12 +1,212 @@
-import type { SessionSettings } from '../state';
+import { getImage, touchImage } from '../store/db';
+import { decodeScaled, MAX_PROCESS_SIDE } from '../processing/downscale';
+import { createProcessor } from '../processing/processor';
+import type { ProcessSettings } from '../processing/pipeline';
+import { STAGE_PCTS, SLIDER_MAX_PCT, activeStageIndex } from '../processing/stages';
+import { cycleNotan, type SessionSettings } from '../state';
+import { saveSession } from '../store/session';
+import { createViewport } from './viewport';
+import { holdWakeLock, releaseWakeLock } from '../wakelock';
+import { showToast } from './toast';
+
+const SLIDER_DEBOUNCE_MS = 150;
 
 export async function renderSession(
   root: HTMLElement,
-  _db: IDBDatabase,
+  db: IDBDatabase,
   settings: SessionSettings,
   goBack: () => void,
 ): Promise<void> {
-  root.innerHTML = `<div class="session"><button class="back-btn">← Library</button>
-    <p style="padding:16px">Session for ${settings.imageId} (Task 15)</p></div>`;
-  root.querySelector('.back-btn')!.addEventListener('click', goBack);
+  const stored = await getImage(db, settings.imageId);
+  if (!stored) {
+    showToast('Image not found.');
+    goBack();
+    return;
+  }
+
+  let source: ImageBitmap;
+  try {
+    source = await decodeScaled(stored.original, MAX_PROCESS_SIDE);
+  } catch {
+    showToast("Couldn't read this image.");
+    goBack();
+    return;
+  }
+  void touchImage(db, settings.imageId);
+
+  root.innerHTML = `
+    <div class="session">
+      <div class="chrome">
+        <div class="chrome-top"><button class="back-btn">← Library</button></div>
+        <div class="chrome-bottom">
+          <div class="treatments">
+            <button class="treat-btn" data-treat="grayscale">B/W</button>
+            <button class="treat-btn" data-treat="notan">Notan</button>
+            <button class="treat-btn" data-treat="grid">Grid</button>
+            <button class="tune">Tune</button>
+          </div>
+          <div class="tune-row hidden">
+            <input type="range" min="0" max="${SLIDER_MAX_PCT}" step="0.05">
+            <output></output>
+          </div>
+          <div class="stages">
+            ${STAGE_PCTS.map((_, i) => `<button class="stage-btn" data-stage="${i}">${i + 1}</button>`).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  const sessionEl = root.querySelector<HTMLElement>('.session')!;
+  const chrome = root.querySelector<HTMLElement>('.chrome')!;
+  const tuneRow = root.querySelector<HTMLElement>('.tune-row')!;
+  const slider = root.querySelector<HTMLInputElement>('input[type=range]')!;
+  const sliderOut = root.querySelector<HTMLOutputElement>('output')!;
+
+  const viewport = createViewport({
+    onTap: () => chrome.classList.toggle('hidden'),
+    onTransformChange: (t) => {
+      settings.transform = t;
+      persist();
+    },
+  });
+  sessionEl.prepend(viewport.el);
+  viewport.setTransform(settings.transform);
+  viewport.setGrid(settings.gridOn);
+
+  const processor = createProcessor();
+  processor.setSource(source); // transfers ownership
+
+  // Cache the five stage bitmaps for the current treatment combo; cleared
+  // (and bitmaps closed) whenever a treatment changes to bound memory.
+  const stageCache = new Map<number, ImageBitmap>();
+  let renderSeq = 0;
+
+  function currentProcess(): ProcessSettings {
+    return {
+      blurPct: settings.blurPct,
+      grayscale: settings.grayscale,
+      notanLevels: settings.notanLevels,
+    };
+  }
+
+  async function show(): Promise<void> {
+    const seq = ++renderSeq;
+    const stage = activeStageIndex(settings.blurPct);
+    let bmp = stage !== null ? stageCache.get(stage) : undefined;
+    let owned = false; // true when bmp is NOT owned by the cache
+    if (!bmp) {
+      bmp = await processor.process(currentProcess());
+      if (seq !== renderSeq) {
+        bmp.close();
+        return;
+      }
+      if (stage !== null) stageCache.set(stage, bmp);
+      else owned = true; // off-preset slider value: not cached
+    }
+    // The viewport closes whatever it is handed, so give it a copy and
+    // keep (or close) the original according to ownership.
+    const copy = await createImageBitmap(bmp);
+    if (owned) bmp.close();
+    viewport.setBitmap(copy);
+  }
+
+  // Generation counter: in-flight precomputes from a previous treatment
+  // combo must not land in the fresh cache.
+  let cacheGen = 0;
+  function clearCache(): void {
+    cacheGen++;
+    for (const b of stageCache.values()) b.close();
+    stageCache.clear();
+  }
+
+  function precomputeStages(): void {
+    const gen = cacheGen;
+    for (const pct of STAGE_PCTS) {
+      const stage = activeStageIndex(pct)!;
+      if (stageCache.has(stage)) continue;
+      void processor
+        .process({ ...currentProcess(), blurPct: pct })
+        .then((bmp) => {
+          if (gen !== cacheGen || stageCache.has(stage)) bmp.close();
+          else stageCache.set(stage, bmp);
+        })
+        .catch(() => {});
+    }
+  }
+
+  function persist(): void {
+    saveSession(localStorage, settings);
+  }
+
+  function syncControls(): void {
+    const stage = activeStageIndex(settings.blurPct);
+    root.querySelectorAll<HTMLButtonElement>('.stage-btn').forEach((b, i) => {
+      b.classList.toggle('active', i === stage);
+    });
+    const notanBtn = root.querySelector<HTMLButtonElement>('[data-treat=notan]')!;
+    notanBtn.classList.toggle('on', settings.notanLevels !== 0);
+    notanBtn.textContent = settings.notanLevels === 0 ? 'Notan' : `Notan ${settings.notanLevels}`;
+    root.querySelector('[data-treat=grayscale]')!.classList.toggle('on', settings.grayscale);
+    root.querySelector('[data-treat=grid]')!.classList.toggle('on', settings.gridOn);
+    slider.value = String(settings.blurPct);
+    sliderOut.textContent = `${settings.blurPct.toFixed(2)}%`;
+  }
+
+  function applyChange(): void {
+    syncControls();
+    persist();
+    void show();
+  }
+
+  root.querySelectorAll<HTMLButtonElement>('.stage-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      settings.blurPct = STAGE_PCTS[Number(b.dataset.stage)];
+      applyChange();
+    });
+  });
+
+  root.querySelector('[data-treat=grayscale]')!.addEventListener('click', () => {
+    settings.grayscale = !settings.grayscale;
+    clearCache();
+    applyChange();
+    precomputeStages();
+  });
+
+  root.querySelector('[data-treat=notan]')!.addEventListener('click', () => {
+    settings.notanLevels = cycleNotan(settings.notanLevels);
+    clearCache();
+    applyChange();
+    precomputeStages();
+  });
+
+  root.querySelector('[data-treat=grid]')!.addEventListener('click', () => {
+    settings.gridOn = !settings.gridOn;
+    viewport.setGrid(settings.gridOn);
+    applyChange();
+  });
+
+  root.querySelector('.tune')!.addEventListener('click', () => {
+    tuneRow.classList.toggle('hidden');
+  });
+
+  let sliderTimer: ReturnType<typeof setTimeout> | undefined;
+  slider.addEventListener('input', () => {
+    settings.blurPct = Number(slider.value);
+    sliderOut.textContent = `${settings.blurPct.toFixed(2)}%`;
+    clearTimeout(sliderTimer);
+    sliderTimer = setTimeout(applyChange, SLIDER_DEBOUNCE_MS);
+  });
+
+  root.querySelector('.back-btn')!.addEventListener('click', () => {
+    releaseWakeLock();
+    clearCache();
+    processor.dispose();
+    viewport.destroy();
+    goBack();
+  });
+
+  holdWakeLock();
+  syncControls();
+  await show();
+  precomputeStages();
 }
