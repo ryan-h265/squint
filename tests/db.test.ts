@@ -56,6 +56,7 @@ test('adding beyond the cap evicts the least-recently-opened', async () => {
 });
 
 test('addImage works without crypto.randomUUID (insecure contexts)', async () => {
+  const originalRandomUUID = Object.getOwnPropertyDescriptor(crypto, 'randomUUID');
   Object.defineProperty(crypto, 'randomUUID', { value: undefined, configurable: true });
   try {
     const { added } = await addImage(db, blob('x'), blob('t'), 1000);
@@ -63,6 +64,10 @@ test('addImage works without crypto.randomUUID (insecure contexts)', async () =>
     expect(added.id.length).toBeGreaterThan(0);
     expect(await getImage(db, added.id)).not.toBeNull();
   } finally {
-    delete (crypto as { randomUUID?: unknown }).randomUUID; // own prop removed; prototype method restored
+    if (originalRandomUUID) {
+      Object.defineProperty(crypto, 'randomUUID', originalRandomUUID);
+    } else {
+      delete (crypto as { randomUUID?: unknown }).randomUUID;
+    }
   }
 });
