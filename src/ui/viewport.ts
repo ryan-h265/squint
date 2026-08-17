@@ -75,6 +75,7 @@ export function createViewport(callbacks: Callbacks): Viewport {
   let pinchDist = 0;
   let tapStart: { x: number; y: number; time: number; moved: boolean } | null = null;
   let lastTapTime = 0;
+  let tapTimer: ReturnType<typeof setTimeout> | undefined;
 
   function onPointerDown(e: PointerEvent): void {
     el.setPointerCapture(e.pointerId);
@@ -125,7 +126,7 @@ export function createViewport(callbacks: Callbacks): Viewport {
         update({ ...IDENTITY });
       } else {
         lastTapTime = now;
-        setTimeout(() => {
+        tapTimer = setTimeout(() => {
           if (lastTapTime !== 0) {
             lastTapTime = 0;
             callbacks.onTap();
@@ -169,6 +170,7 @@ export function createViewport(callbacks: Callbacks): Viewport {
     },
     getTransform: () => t,
     destroy() {
+      clearTimeout(tapTimer);
       ro.disconnect();
       bitmap?.close();
       el.remove();
